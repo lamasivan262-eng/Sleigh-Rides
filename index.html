@@ -1,0 +1,3228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sleigh Rides Deluxe - North Pole Arcade & Workshop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           GLOBAL & RESET STYLES
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #040916;
+            font-family: 'Fredoka', sans-serif;
+            color: #ffffff;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 20%, #0f2547 0%, #040916 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ==========================================================================
+           HEADS-UP DISPLAY (HUD)
+           ========================================================================== */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hud-pill {
+            background: rgba(10, 24, 52, 0.78);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            padding: 7px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            font-weight: 600;
+            font-size: 0.98rem;
+        }
+
+        .hud-pill .label {
+            color: #93c5fd;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+        }
+
+        .hud-pill .value {
+            color: #fbbf24;
+            font-size: 1.18rem;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+        }
+
+        .coin-pill {
+            border-color: rgba(251, 191, 36, 0.45);
+            background: linear-gradient(135deg, rgba(120, 53, 15, 0.55), rgba(10, 24, 52, 0.85));
+        }
+
+        /* Biome & Combo Banner */
+        #biome-pill {
+            font-size: 0.85rem;
+            color: #bae6fd;
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+
+        #combo-pill {
+            display: none;
+            border-color: #f59e0b;
+            background: linear-gradient(90deg, rgba(180, 83, 9, 0.85), rgba(217, 119, 6, 0.85));
+            animation: pulseScale 0.6s infinite alternate;
+        }
+
+        #combo-pill.active {
+            display: flex;
+        }
+
+        #combo-pill.fever {
+            border-color: #fef08a;
+            background: linear-gradient(90deg, #dc2626, #f59e0b, #16a34a);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.8);
+        }
+
+        @keyframes pulseScale {
+            from { transform: scale(1); }
+            to { transform: scale(1.06); }
+        }
+
+        /* Boost Meter Bar */
+        .boost-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .boost-bar-bg {
+            width: 90px;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        #boost-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, #fbbf24);
+            border-radius: 10px;
+            transition: width 0.08s linear;
+        }
+
+        /* Lives & Shield Indicators */
+        #lives-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .heart-icon {
+            width: 22px;
+            height: 22px;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+            filter: drop-shadow(0 2px 4px rgba(239, 68, 68, 0.6));
+        }
+
+        .heart-icon.lost {
+            opacity: 0.22;
+            transform: scale(0.78);
+            filter: grayscale(1);
+        }
+
+        #powerup-indicators {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .powerup-badge {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .powerup-badge.active {
+            display: flex;
+        }
+
+        .badge-shield {
+            background: rgba(56, 189, 248, 0.28);
+            border: 1.5px solid #38bdf8;
+            color: #e0f2fe;
+        }
+
+        .badge-magnet {
+            background: rgba(251, 191, 36, 0.28);
+            border: 1.5px solid #fbbf24;
+            color: #fef3c7;
+        }
+
+        .badge-fever {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.45), rgba(245, 158, 11, 0.45));
+            border: 1.5px solid #fde047;
+            color: #ffffff;
+        }
+
+        /* Icon Buttons */
+        .hud-actions {
+            pointer-events: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: rgba(10, 24, 52, 0.82);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .icon-btn:hover {
+            transform: translateY(-2px) scale(1.06);
+            border-color: #fbbf24;
+            background: rgba(22, 48, 98, 0.92);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        .icon-btn.muted {
+            opacity: 0.55;
+            border-color: rgba(239, 68, 68, 0.55);
+        }
+
+        /* ==========================================================================
+           ON-SCREEN ACTION BUTTONS (TOUCH / MOUSE CONVENIENCE)
+           ========================================================================== */
+        #mobile-action-bar {
+            position: absolute;
+            bottom: 22px;
+            right: 22px;
+            display: flex;
+            gap: 14px;
+            z-index: 12;
+            pointer-events: auto;
+        }
+
+        #mobile-action-bar.hidden {
+            display: none;
+        }
+
+        .action-pad-btn {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            border: 2.5px solid rgba(255, 255, 255, 0.4);
+            background: rgba(15, 34, 74, 0.78);
+            backdrop-filter: blur(8px);
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.78rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+
+        .action-pad-btn span.emoji {
+            font-size: 1.55rem;
+            line-height: 1;
+        }
+
+        .action-pad-btn:active, .action-pad-btn.pressed {
+            transform: scale(0.9);
+            background: rgba(220, 38, 38, 0.85);
+            border-color: #fde047;
+        }
+
+        .btn-boost-pad:active, .btn-boost-pad.pressed {
+            background: rgba(2, 132, 199, 0.88);
+        }
+
+        /* ==========================================================================
+           OVERLAYS (START, SHOP MODAL, PAUSE, GAME OVER)
+           ========================================================================== */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, rgba(9, 20, 44, 0.68) 0%, rgba(4, 10, 24, 0.9) 100%);
+            backdrop-filter: blur(6px);
+            z-index: 25;
+            padding: 16px;
+            text-align: center;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .overlay-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .card {
+            background: linear-gradient(165deg, rgba(19, 39, 79, 0.95) 0%, rgba(9, 20, 44, 0.98) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 28px;
+            padding: 28px 32px;
+            max-width: 580px;
+            width: 100%;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7),
+                        0 0 0 1px rgba(251, 191, 36, 0.25),
+                        inset 0 2px 0 rgba(255, 255, 255, 0.15);
+            position: relative;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: repeating-linear-gradient(
+                -45deg,
+                #dc2626,
+                #dc2626 14px,
+                #ffffff 14px,
+                #ffffff 28px,
+                #16a34a 28px,
+                #16a34a 42px,
+                #ffffff 42px,
+                #ffffff 56px
+            );
+        }
+
+        .game-title {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: clamp(2.5rem, 6.5vw, 4.1rem);
+            font-weight: 700;
+            line-height: 1.05;
+            margin-bottom: 6px;
+            background: linear-gradient(180deg, #ffffff 10%, #fde68a 60%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.35));
+        }
+
+        .subtitle {
+            color: #bae6fd;
+            font-size: 0.98rem;
+            margin-bottom: 18px;
+            line-height: 1.4;
+        }
+
+        /* Feature Pills Grid on Start Screen */
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 9px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .legend-item {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-icon {
+            font-size: 1.45rem;
+            flex-shrink: 0;
+        }
+
+        .legend-text strong {
+            display: block;
+            color: #fef08a;
+            font-size: 0.88rem;
+        }
+
+        .legend-text span {
+            color: #cbd5e1;
+            font-size: 0.78rem;
+        }
+
+        .controls-hint {
+            background: rgba(14, 165, 233, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            border-radius: 12px;
+            padding: 9px 14px;
+            font-size: 0.86rem;
+            color: #e0f2fe;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .festive-btn {
+            background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+            color: #ffffff;
+            border: 2px solid #fca5a5;
+            border-radius: 50px;
+            padding: 13px 32px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.18rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(220, 38, 38, 0.5),
+                        inset 0 2px 0 rgba(255, 255, 255, 0.35);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .festive-btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+        }
+
+        .festive-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .workshop-btn {
+            background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+            border-color: #6ee7b7;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45),
+                        inset 0 2px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        .workshop-btn:hover {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+        }
+
+        /* ==========================================================================
+           NORTH POLE WORKSHOP & SHOP MODAL
+           ========================================================================== */
+        .shop-card {
+            max-width: 680px;
+            padding: 24px 26px;
+        }
+
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-top: 6px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .shop-title {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: 2.3rem;
+            color: #fde68a;
+            text-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
+        }
+
+        .shop-wallet {
+            background: rgba(120, 53, 15, 0.65);
+            border: 2px solid #fbbf24;
+            border-radius: 50px;
+            padding: 6px 18px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #fef08a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.3);
+        }
+
+        .shop-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 6px;
+            border-radius: 16px;
+        }
+
+        .shop-tab {
+            flex: 1;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 12px;
+            background: transparent;
+            color: #93c5fd;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.96rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .shop-tab.active {
+            background: linear-gradient(180deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .shop-item {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            border-radius: 18px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .shop-item:hover {
+            border-color: rgba(251, 191, 36, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .shop-item.equipped {
+            border-color: #34d399;
+            background: rgba(16, 185, 129, 0.12);
+        }
+
+        .item-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .item-badge-icon {
+            font-size: 2rem;
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(0, 0, 0, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .item-info h4 {
+            color: #fef08a;
+            font-size: 1.02rem;
+            margin-bottom: 3px;
+        }
+
+        .item-info p {
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            line-height: 1.3;
+        }
+
+        /* Tier Pips for Upgrades */
+        .tier-pips {
+            display: flex;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        .pip {
+            height: 7px;
+            flex: 1;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .pip.filled {
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+        }
+
+        .buy-btn {
+            width: 100%;
+            padding: 9px 14px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .buy-btn.can-afford {
+            background: linear-gradient(180deg, #f59e0b, #d97706);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+
+        .buy-btn.can-afford:hover {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+        }
+
+        .buy-btn.cant-afford {
+            background: rgba(255, 255, 255, 0.1);
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .buy-btn.equip-ready {
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+            color: #ffffff;
+        }
+
+        .buy-btn.is-equipped {
+            background: rgba(16, 185, 129, 0.25);
+            border: 1px solid #34d399;
+            color: #6ee7b7;
+            cursor: default;
+        }
+
+        .buy-btn.maxed {
+            background: rgba(251, 191, 36, 0.2);
+            border: 1px solid #fbbf24;
+            color: #fde047;
+            cursor: default;
+        }
+
+        /* Stats Box on Game Over */
+        .stats-box {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.32);
+            border-radius: 18px;
+            padding: 14px;
+            margin: 14px 0 20px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .stat-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #93c5fd;
+            margin-bottom: 3px;
+        }
+
+        .stat-val {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #fbbf24;
+        }
+
+        #new-record-badge {
+            display: none;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b);
+            color: #451a03;
+            font-weight: 700;
+            font-size: 0.82rem;
+            padding: 4px 14px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 620px) {
+            #hud { padding: 10px 12px; }
+            .hud-pill { padding: 5px 11px; font-size: 0.85rem; }
+            .hud-pill .value { font-size: 1rem; }
+            .legend-grid, .shop-grid { grid-template-columns: 1fr; }
+            .stats-box { grid-template-columns: repeat(3, 1fr); padding: 10px; }
+            .stat-val { font-size: 1.25rem; }
+            .card { padding: 20px 16px; }
+            .action-pad-btn { width: 60px; height: 60px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Heads-Up Display -->
+    <div id="hud">
+        <div class="hud-col">
+            <div class="hud-row">
+                <div class="hud-pill">
+                    <span class="label">Score</span>
+                    <span class="value" id="score-display">0</span>
+                </div>
+                <div class="hud-pill coin-pill">
+                    <span>🪙</span>
+                    <span class="value" id="coins-display">0</span>
+                </div>
+                <div class="hud-pill" id="biome-pill">
+                    <span>🏘️</span>
+                    <span id="biome-name">Starry Village</span>
+                </div>
+            </div>
+
+            <div class="hud-row">
+                <div class="hud-pill">
+                    <span class="label">Boost</span>
+                    <div class="boost-wrap">
+                        <div class="boost-bar-bg">
+                            <div id="boost-bar-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-pill" id="combo-pill">
+                    <span id="combo-text">🔥 2x COMBO</span>
+                </div>
+            </div>
+
+            <div id="powerup-indicators">
+                <div id="badge-shield" class="powerup-badge badge-shield">
+                    <span>🛡️</span> <span id="shield-timer">Shield</span>
+                </div>
+                <div id="badge-magnet" class="powerup-badge badge-magnet">
+                    <span>🔔</span> <span id="magnet-timer">Magnet</span>
+                </div>
+                <div id="badge-fever" class="powerup-badge badge-fever">
+                    <span>🌟</span> <span id="fever-timer">SANTA FEVER!</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-col" style="align-items: flex-end;">
+            <div class="hud-row">
+                <div class="hud-pill">
+                    <div id="lives-container" aria-label="Sleigh Lives"></div>
+                </div>
+                <div class="hud-actions">
+                    <button id="btn-pause" class="icon-btn" title="Pause Game (P)" aria-label="Pause Game">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                        </svg>
+                    </button>
+                    <button id="btn-music" class="icon-btn" title="Toggle Holiday Music" aria-label="Toggle Holiday Music">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                    </button>
+                    <button id="btn-sfx" class="icon-btn" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- On-Screen Action Buttons for Drop Gift & Dash Boost -->
+    <div id="mobile-action-bar" class="hidden">
+        <button id="pad-boost" class="action-pad-btn btn-boost-pad" aria-label="Dash Boost">
+            <span class="emoji">🚀</span>
+            <span>BOOST</span>
+        </button>
+        <button id="pad-drop" class="action-pad-btn" aria-label="Drop Gift">
+            <span class="emoji">🎁</span>
+            <span>DROP</span>
+        </button>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="overlay-screen">
+        <div class="card">
+            <h1 class="game-title">Sleigh Rides</h1>
+            <p class="subtitle">Deliver gifts down glowing chimneys, build massive combos to trigger <b>SANTA FEVER</b>, and upgrade your sleigh in the North Pole Workshop!</p>
+
+            <div class="legend-grid">
+                <div class="legend-item">
+                    <span class="legend-icon">🏠</span>
+                    <div class="legend-text">
+                        <strong>Chimney Drops</strong>
+                        <span>Press SPACE to drop gifts (+Coins!)</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-icon">🌟</span>
+                    <div class="legend-text">
+                        <strong>10x Santa Fever</strong>
+                        <span>Invincible golden turbo mode</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-icon">🍬</span>
+                    <div class="legend-text">
+                        <strong>Candy & Bells</strong>
+                        <span>Magic Shields & Coin Magnets</span>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-icon">🛠️</span>
+                    <div class="legend-text">
+                        <strong>North Pole Shop</strong>
+                        <span>Unlock Sleighs, Trails & Upgrades</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls-hint">
+                <b>Steer:</b> Up/Down, W/S, or Drag &nbsp;•&nbsp; <b>Drop Gift:</b> Space &nbsp;•&nbsp; <b>Boost:</b> Right / D
+            </div>
+
+            <div class="btn-row">
+                <button id="start-btn" class="festive-btn">
+                    <span>🎅</span> Launch Sleigh
+                </button>
+                <button id="open-shop-start-btn" class="festive-btn workshop-btn">
+                    <span>🛠️</span> Workshop (<span id="start-wallet-count">0</span> 🪙)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- North Pole Workshop & Shop Modal -->
+    <div id="shop-screen" class="overlay-screen hidden">
+        <div class="card shop-card">
+            <div class="shop-header">
+                <h2 class="shop-title">🛠️ North Pole Workshop</h2>
+                <div class="shop-wallet">
+                    <span>🪙</span>
+                    <span id="shop-wallet-display">0</span>
+                </div>
+            </div>
+
+            <div class="shop-tabs">
+                <button class="shop-tab active" data-tab="upgrades">⚡ Upgrades</button>
+                <button class="shop-tab" data-tab="sleighs">🛷 Sleigh Hangar</button>
+                <button class="shop-tab" data-tab="trails">✨ Trail Magic</button>
+            </div>
+
+            <div id="shop-items-container" class="shop-grid">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <div class="btn-row">
+                <button id="close-shop-btn" class="festive-btn">
+                    <span>✅</span> Back to Flight
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pause Screen Overlay -->
+    <div id="pause-screen" class="overlay-screen hidden">
+        <div class="card" style="max-width: 420px;">
+            <h2 class="game-title" style="font-size: 3rem;">Flight Paused</h2>
+            <p class="subtitle">Reindeer are catching their breath in the winter breeze.</p>
+            <div class="btn-row">
+                <button id="resume-btn" class="festive-btn">▶ Resume</button>
+                <button id="quit-btn" class="festive-btn workshop-btn">🏠 Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Screen Overlay -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+        <div class="card">
+            <div id="new-record-badge">✨ New High Score! ✨</div>
+            <h1 class="game-title">Sleigh Grounded!</h1>
+            <p class="subtitle" id="gameover-flavor">Rudolph needs a quick carrot break before the next flight!</p>
+
+            <div class="stats-box">
+                <div class="stat-col">
+                    <span class="stat-label">Score</span>
+                    <span class="stat-val" id="final-score">0</span>
+                </div>
+                <div class="stat-col">
+                    <span class="stat-label">Coins Earned</span>
+                    <span class="stat-val" id="final-coins">+0</span>
+                </div>
+                <div class="stat-col">
+                    <span class="stat-label">Best Score</span>
+                    <span class="stat-val" id="final-best">0</span>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button id="restart-btn" class="festive-btn">
+                    <span>🛷</span> Fly Again
+                </button>
+                <button id="open-shop-over-btn" class="festive-btn workshop-btn">
+                    <span>🛠️</span> Workshop (<span id="over-wallet-count">0</span> 🪙)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * SLEIGH RIDES DELUXE - NORTH POLE ARCADE & WORKSHOP
+ * Complete single-file HTML5 game with persistent Workshop economy,
+ * chimney gift drops, Santa Fever combos, biomes, and Web Audio synthesis.
+ * ============================================================================
+ */
+(function () {
+    'use strict';
+
+    // ========================================================================
+    // 1. PERSISTENT PLAYER PROFILE & SHOP CATALOG
+    // ========================================================================
+    const SAVE_KEY = 'sleigh_rides_deluxe_save_v2';
+
+    const UPGRADE_CATALOG = [
+        {
+            id: 'runners',
+            name: 'Turbo Runners',
+            icon: '⚡',
+            desc: 'Increases vertical agility, boost capacity, and faster recharge.',
+            maxLevel: 5,
+            baseCost: 150,
+            costScale: 1.65
+        },
+        {
+            id: 'magnet',
+            name: 'Jingle Magnet',
+            icon: '🧲',
+            desc: 'Extends coin attraction radius and Golden Bell magnet duration.',
+            maxLevel: 5,
+            baseCost: 150,
+            costScale: 1.65
+        },
+        {
+            id: 'shield',
+            name: 'North Star Shield',
+            icon: '🛡️',
+            desc: 'Start runs with a protective shield (Lv.3+) and longer shield duration.',
+            maxLevel: 5,
+            baseCost: 200,
+            costScale: 1.7
+        },
+        {
+            id: 'mint',
+            name: 'Double Elf Mint',
+            icon: '🪙',
+            desc: 'Boosts Candy Coin payouts and keeps combo chains alive longer.',
+            maxLevel: 5,
+            baseCost: 220,
+            costScale: 1.75
+        }
+    ];
+
+    const SLEIGH_CATALOG = [
+        {
+            id: 'crimson',
+            name: 'Classic Crimson',
+            icon: '🛷',
+            desc: "Santa's iconic crimson & gold sleigh led by Rudolph.",
+            cost: 0
+        },
+        {
+            id: 'frostbite',
+            name: 'Frostbite Aurora',
+            icon: '❄️',
+            desc: 'Carved from glacial crystal with glowing cyan runners.',
+            cost: 450
+        },
+        {
+            id: 'gingerbread',
+            name: 'Gingerbread Express',
+            icon: '🍪',
+            desc: 'Baked with royal icing trim and peppermint candy wheels.',
+            cost: 850
+        },
+        {
+            id: 'starlight',
+            name: 'Golden Starlight',
+            icon: '👑',
+            desc: '24k celestial sleigh forged from fallen North Pole stars.',
+            cost: 1500
+        }
+    ];
+
+    const TRAIL_CATALOG = [
+        {
+            id: 'stardust',
+            name: 'Classic Stardust',
+            icon: '✨',
+            desc: 'Warm golden sparkles trailing behind the runners.',
+            cost: 0
+        },
+        {
+            id: 'aurora',
+            name: 'Rainbow Aurora',
+            icon: '🌈',
+            desc: 'Shifting northern lights ribbons in emerald, cyan & violet.',
+            cost: 350
+        },
+        {
+            id: 'peppermint',
+            name: 'Peppermint Swirl',
+            icon: '🍬',
+            desc: 'Festive red & white candy sparkles with sweet shine.',
+            cost: 650
+        },
+        {
+            id: 'blizzard',
+            name: 'Blizzard Frost',
+            icon: '🌨️',
+            desc: 'Swirling ice crystals and arctic frost bursts.',
+            cost: 1000
+        }
+    ];
+
+    const defaultSave = {
+        highScore: 0,
+        coins: 100, // Starter gift so player can test the shop quickly
+        upgrades: {
+            runners: 1,
+            magnet: 1,
+            shield: 1,
+            mint: 1
+        },
+        unlockedSleighs: ['crimson'],
+        equippedSleigh: 'crimson',
+        unlockedTrails: ['stardust'],
+        equippedTrail: 'stardust'
+    };
+
+    let saveData = loadSave();
+
+    function loadSave() {
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return JSON.parse(JSON.stringify(defaultSave));
+            const parsed = JSON.parse(raw);
+            return {
+                highScore: parsed.highScore || 0,
+                coins: typeof parsed.coins === 'number' ? parsed.coins : 100,
+                upgrades: Object.assign({}, defaultSave.upgrades, parsed.upgrades || {}),
+                unlockedSleighs: Array.isArray(parsed.unlockedSleighs) ? parsed.unlockedSleighs : ['crimson'],
+                equippedSleigh: parsed.equippedSleigh || 'crimson',
+                unlockedTrails: Array.isArray(parsed.unlockedTrails) ? parsed.unlockedTrails : ['stardust'],
+                equippedTrail: parsed.equippedTrail || 'stardust'
+            };
+        } catch (e) {
+            return JSON.parse(JSON.stringify(defaultSave));
+        }
+    }
+
+    function persistSave() {
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        } catch (e) {
+            // Ignore storage quota errors
+        }
+    }
+
+    function getUpgradeCost(upg) {
+        const lvl = saveData.upgrades[upg.id] || 1;
+        return Math.round(upg.baseCost * Math.pow(upg.costScale, lvl - 1));
+    }
+
+    // ========================================================================
+    // 2. WEB AUDIO API SYNTHESIZER (MUSIC & SFX)
+    // ========================================================================
+    class FestiveAudio {
+        constructor() {
+            this.ctx = null;
+            this.sfxEnabled = true;
+            this.musicEnabled = true;
+            this.musicInterval = null;
+            this.noteIndex = 0;
+
+            // Jingle Bells + Deck the Halls festive music-box medley
+            this.melody = [
+                { f: 659.25, d: 1 }, { f: 659.25, d: 1 }, { f: 659.25, d: 2 },
+                { f: 659.25, d: 1 }, { f: 659.25, d: 1 }, { f: 659.25, d: 2 },
+                { f: 659.25, d: 1 }, { f: 783.99, d: 1 }, { f: 523.25, d: 1.5 }, { f: 587.33, d: 0.5 }, { f: 659.25, d: 4 },
+                { f: 698.46, d: 1 }, { f: 698.46, d: 1 }, { f: 698.46, d: 1.5 }, { f: 698.46, d: 0.5 },
+                { f: 698.46, d: 1 }, { f: 659.25, d: 1 }, { f: 659.25, d: 1 }, { f: 659.25, d: 0.5 }, { f: 659.25, d: 0.5 },
+                { f: 659.25, d: 1 }, { f: 587.33, d: 1 }, { f: 587.33, d: 1 }, { f: 659.25, d: 1 }, { f: 587.33, d: 2 }, { f: 783.99, d: 2 }
+            ];
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        playTone(freq, type, duration, volume = 0.14, slideTo = null) {
+            if (!this.sfxEnabled) return;
+            this.init();
+            if (!this.ctx) return;
+
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                }
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {}
+        }
+
+        playCoin() {
+            this.playTone(987.77, 'sine', 0.1, 0.12);
+            setTimeout(() => this.playTone(1318.51, 'sine', 0.18, 0.12), 55);
+        }
+
+        playCollectPresent() {
+            this.playTone(587.33, 'sine', 0.13, 0.15);
+            setTimeout(() => this.playTone(880, 'triangle', 0.2, 0.15), 60);
+        }
+
+        playDropGift() {
+            this.playTone(440, 'sine', 0.18, 0.12, 220);
+        }
+
+        playChimneyBullseye() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => {
+                setTimeout(() => this.playTone(n, 'triangle', 0.22, 0.16), idx * 55);
+            });
+        }
+
+        playFeverStart() {
+            const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+            chord.forEach((f, idx) => {
+                setTimeout(() => this.playTone(f, 'sawtooth', 0.45, 0.09), idx * 45);
+            });
+        }
+
+        playShopBuy() {
+            this.playTone(659.25, 'triangle', 0.12, 0.16);
+            setTimeout(() => this.playTone(987.77, 'triangle', 0.25, 0.18), 75);
+        }
+
+        playCollectCandy() {
+            this.playTone(523.25, 'sine', 0.12, 0.15);
+            setTimeout(() => this.playTone(659.25, 'sine', 0.12, 0.15), 55);
+            setTimeout(() => this.playTone(1046.5, 'triangle', 0.25, 0.17), 110);
+        }
+
+        playCollectBell() {
+            this.playTone(1046.5, 'sine', 0.4, 0.16);
+            this.playTone(1567.98, 'sine', 0.4, 0.09);
+            setTimeout(() => this.playTone(2093.0, 'sine', 0.45, 0.11), 75);
+        }
+
+        playCrash() {
+            this.playTone(175, 'sawtooth', 0.34, 0.22, 46);
+            this.playTone(115, 'square', 0.28, 0.14, 36);
+        }
+
+        playShieldBreak() {
+            this.playTone(760, 'triangle', 0.24, 0.18, 250);
+        }
+
+        playGameOver() {
+            const notes = [493.88, 440, 392, 329.63];
+            notes.forEach((n, idx) => {
+                setTimeout(() => this.playTone(n, 'triangle', 0.3, 0.15), idx * 150);
+            });
+        }
+
+        startMusic() {
+            this.stopMusic();
+            if (!this.musicEnabled) return;
+            this.init();
+            this.noteIndex = 0;
+
+            const scheduleNext = () => {
+                if (!this.musicEnabled) return;
+                const note = this.melody[this.noteIndex];
+                if (this.ctx && this.ctx.state === 'running') {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(note.f, now);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + note.d * 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + note.d * 0.25);
+                }
+                this.noteIndex = (this.noteIndex + 1) % this.melody.length;
+                const tempoScale = feverTimer > 0 ? 185 : 230;
+                this.musicInterval = setTimeout(scheduleNext, note.d * tempoScale);
+            };
+            scheduleNext();
+        }
+
+        stopMusic() {
+            if (this.musicInterval) {
+                clearTimeout(this.musicInterval);
+                this.musicInterval = null;
+            }
+        }
+    }
+
+    // ========================================================================
+    // 3. DOM REFERENCES & GAME STATE
+    // ========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const scoreEl = document.getElementById('score-display');
+    const coinsEl = document.getElementById('coins-display');
+    const biomeNameEl = document.getElementById('biome-name');
+    const boostBarFill = document.getElementById('boost-bar-fill');
+    const comboPill = document.getElementById('combo-pill');
+    const comboText = document.getElementById('combo-text');
+    const livesContainer = document.getElementById('lives-container');
+
+    const badgeShield = document.getElementById('badge-shield');
+    const shieldTimerEl = document.getElementById('shield-timer');
+    const badgeMagnet = document.getElementById('badge-magnet');
+    const magnetTimerEl = document.getElementById('magnet-timer');
+    const badgeFever = document.getElementById('badge-fever');
+    const feverTimerEl = document.getElementById('fever-timer');
+
+    const startScreen = document.getElementById('start-screen');
+    const shopScreen = document.getElementById('shop-screen');
+    const pauseScreen = document.getElementById('pause-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const mobileActionBar = document.getElementById('mobile-action-bar');
+
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const openShopStartBtn = document.getElementById('open-shop-start-btn');
+    const openShopOverBtn = document.getElementById('open-shop-over-btn');
+    const closeShopBtn = document.getElementById('close-shop-btn');
+    const shopItemsContainer = document.getElementById('shop-items-container');
+    const shopWalletDisplay = document.getElementById('shop-wallet-display');
+    const startWalletCount = document.getElementById('start-wallet-count');
+    const overWalletCount = document.getElementById('over-wallet-count');
+
+    const btnPause = document.getElementById('btn-pause');
+    const resumeBtn = document.getElementById('resume-btn');
+    const quitBtn = document.getElementById('quit-btn');
+    const btnMusic = document.getElementById('btn-music');
+    const btnSfx = document.getElementById('btn-sfx');
+    const padBoost = document.getElementById('pad-boost');
+    const padDrop = document.getElementById('pad-drop');
+
+    const finalScoreEl = document.getElementById('final-score');
+    const finalCoinsEl = document.getElementById('final-coins');
+    const finalBestEl = document.getElementById('final-best');
+    const newRecordBadge = document.getElementById('new-record-badge');
+    const gameoverFlavor = document.getElementById('gameover-flavor');
+
+    const audio = new FestiveAudio();
+
+    const STATE = {
+        START: 'START',
+        PLAYING: 'PLAYING',
+        PAUSED: 'PAUSED',
+        SHOP: 'SHOP',
+        GAMEOVER: 'GAMEOVER'
+    };
+
+    let currentState = STATE.START;
+    let previousStateBeforeShop = STATE.START;
+    let activeShopTab = 'upgrades';
+
+    let width = 0;
+    let height = 0;
+    let lastTime = 0;
+    let gameTime = 0;
+    let hitStopTimer = 0;
+
+    // Run metrics
+    let score = 0;
+    let runCoins = 0;
+    let distanceMeters = 0;
+    let lives = 3;
+    const MAX_LIVES = 3;
+    let baseSpeed = 350;
+    let currentSpeed = 350;
+    let screenShake = 0;
+
+    // Combo & Fever System
+    let comboCount = 0;
+    let comboTimer = 0;
+    let feverTimer = 0;
+
+    // Boost System
+    let boostEnergy = 100;
+    let isBoosting = false;
+
+    // Power-up timers
+    let shieldTimer = 0;
+    let magnetTimer = 0;
+    let invulnTimer = 0;
+    let giftDropCooldown = 0;
+
+    // Biomes
+    const BIOMES = [
+        { name: 'Starry Village', skyTop: '#040a18', skyMid: '#0b1d3e', skyBot: '#163563', aurora: true },
+        { name: 'Aurora Ridge', skyTop: '#03121c', skyMid: '#082f49', skyBot: '#0f766e', aurora: true },
+        { name: 'Blizzard Peaks', skyTop: '#0f172a', skyMid: '#1e293b', skyBot: '#334155', aurora: false },
+        { name: 'Candy Cloudland', skyTop: '#2e1065', skyMid: '#581c87', skyBot: '#9d174d', aurora: true }
+    ];
+    let currentBiomeIndex = 0;
+
+    // Player Sleigh
+    const sleigh = {
+        x: 130,
+        y: 240,
+        vy: 0,
+        tilt: 0,
+        targetY: null
+    };
+
+    // Input flags
+    const keys = {
+        up: false,
+        down: false,
+        boost: false
+    };
+    let pointerActive = false;
+
+    // World entities
+    let stars = [];
+    let shootingStars = [];
+    let snowflakes = [];
+    let mountainsFar = [];
+    let mountainsNear = [];
+    let rooftops = [];
+    let droppedGifts = [];
+    let obstacles = [];
+    let collectibles = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    // Spawn timers
+    let obstacleSpawnTimer = 0;
+    let collectibleSpawnTimer = 0;
+
+    // ========================================================================
+    // 4. WORKSHOP SHOP UI & LOGIC
+    // ========================================================================
+    function syncWalletDisplays() {
+        coinsEl.textContent = saveData.coins;
+        shopWalletDisplay.textContent = saveData.coins;
+        startWalletCount.textContent = saveData.coins;
+        overWalletCount.textContent = saveData.coins;
+    }
+
+    function openShop(fromState) {
+        previousStateBeforeShop = fromState;
+        currentState = STATE.SHOP;
+        startScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
+        mobileActionBar.classList.add('hidden');
+        shopScreen.classList.remove('hidden');
+        syncWalletDisplays();
+        renderShopItems();
+    }
+
+    function closeShop() {
+        shopScreen.classList.add('hidden');
+        currentState = previousStateBeforeShop;
+        if (currentState === STATE.START) {
+            startScreen.classList.remove('hidden');
+        } else if (currentState === STATE.GAMEOVER) {
+            gameoverScreen.classList.remove('hidden');
+        }
+        syncWalletDisplays();
+    }
+
+    document.querySelectorAll('.shop-tab').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+            document.querySelectorAll('.shop-tab').forEach((t) => t.classList.remove('active'));
+            tabBtn.classList.add('active');
+            activeShopTab = tabBtn.dataset.tab;
+            renderShopItems();
+        });
+    });
+
+    function renderShopItems() {
+        shopItemsContainer.innerHTML = '';
+
+        if (activeShopTab === 'upgrades') {
+            UPGRADE_CATALOG.forEach((upg) => {
+                const level = saveData.upgrades[upg.id] || 1;
+                const isMax = level >= upg.maxLevel;
+                const cost = getUpgradeCost(upg);
+                const canAfford = saveData.coins >= cost;
+
+                let pipsHTML = '<div class="tier-pips">';
+                for (let i = 1; i <= upg.maxLevel; i++) {
+                    pipsHTML += `<div class="pip ${i <= level ? 'filled' : ''}"></div>`;
+                }
+                pipsHTML += '</div>';
+
+                const card = document.createElement('div');
+                card.className = 'shop-item';
+                card.innerHTML = `
+                    <div class="item-top">
+                        <div class="item-badge-icon">${upg.icon}</div>
+                        <div class="item-info">
+                            <h4>${upg.name} <span style="color:#93c5fd;font-size:0.82rem;">Lv.${level}/${upg.maxLevel}</span></h4>
+                            <p>${upg.desc}</p>
+                            ${pipsHTML}
+                        </div>
+                    </div>
+                    <button class="buy-btn ${isMax ? 'maxed' : (canAfford ? 'can-afford' : 'cant-afford')}">
+                        ${isMax ? '⭐ MAX LEVEL' : `🪙 Upgrade (${cost})`}
+                    </button>
+                `;
+
+                const btn = card.querySelector('button');
+                if (!isMax && canAfford) {
+                    btn.addEventListener('click', () => {
+                        saveData.coins -= cost;
+                        saveData.upgrades[upg.id] = level + 1;
+                        persistSave();
+                        audio.playShopBuy();
+                        syncWalletDisplays();
+                        renderShopItems();
+                    });
+                }
+                shopItemsContainer.appendChild(card);
+            });
+        } else if (activeShopTab === 'sleighs') {
+            SLEIGH_CATALOG.forEach((sl) => {
+                const unlocked = saveData.unlockedSleighs.includes(sl.id);
+                const equipped = saveData.equippedSleigh === sl.id;
+                const canAfford = saveData.coins >= sl.cost;
+
+                const card = document.createElement('div');
+                card.className = `shop-item ${equipped ? 'equipped' : ''}`;
+                card.innerHTML = `
+                    <div class="item-top">
+                        <div class="item-badge-icon">${sl.icon}</div>
+                        <div class="item-info">
+                            <h4>${sl.name}</h4>
+                            <p>${sl.desc}</p>
+                        </div>
+                    </div>
+                    <button class="buy-btn ${equipped ? 'is-equipped' : (unlocked ? 'equip-ready' : (canAfford ? 'can-afford' : 'cant-afford'))}">
+                        ${equipped ? '✅ EQUIPPED' : (unlocked ? '🛷 EQUIP SLEIGH' : `🪙 Unlock (${sl.cost})`)}
+                    </button>
+                `;
+
+                const btn = card.querySelector('button');
+                btn.addEventListener('click', () => {
+                    if (equipped) return;
+                    if (unlocked) {
+                        saveData.equippedSleigh = sl.id;
+                        persistSave();
+                        audio.playCollectPresent();
+                        renderShopItems();
+                    } else if (canAfford) {
+                        saveData.coins -= sl.cost;
+                        saveData.unlockedSleighs.push(sl.id);
+                        saveData.equippedSleigh = sl.id;
+                        persistSave();
+                        audio.playShopBuy();
+                        syncWalletDisplays();
+                        renderShopItems();
+                    }
+                });
+                shopItemsContainer.appendChild(card);
+            });
+        } else if (activeShopTab === 'trails') {
+            TRAIL_CATALOG.forEach((tr) => {
+                const unlocked = saveData.unlockedTrails.includes(tr.id);
+                const equipped = saveData.equippedTrail === tr.id;
+                const canAfford = saveData.coins >= tr.cost;
+
+                const card = document.createElement('div');
+                card.className = `shop-item ${equipped ? 'equipped' : ''}`;
+                card.innerHTML = `
+                    <div class="item-top">
+                        <div class="item-badge-icon">${tr.icon}</div>
+                        <div class="item-info">
+                            <h4>${tr.name}</h4>
+                            <p>${tr.desc}</p>
+                        </div>
+                    </div>
+                    <button class="buy-btn ${equipped ? 'is-equipped' : (unlocked ? 'equip-ready' : (canAfford ? 'can-afford' : 'cant-afford'))}">
+                        ${equipped ? '✅ EQUIPPED' : (unlocked ? '✨ EQUIP TRAIL' : `🪙 Unlock (${tr.cost})`)}
+                    </button>
+                `;
+
+                const btn = card.querySelector('button');
+                btn.addEventListener('click', () => {
+                    if (equipped) return;
+                    if (unlocked) {
+                        saveData.equippedTrail = tr.id;
+                        persistSave();
+                        audio.playCollectPresent();
+                        renderShopItems();
+                    } else if (canAfford) {
+                        saveData.coins -= tr.cost;
+                        saveData.unlockedTrails.push(tr.id);
+                        saveData.equippedTrail = tr.id;
+                        persistSave();
+                        audio.playShopBuy();
+                        syncWalletDisplays();
+                        renderShopItems();
+                    }
+                });
+                shopItemsContainer.appendChild(card);
+            });
+        }
+    }
+
+    // ========================================================================
+    // 5. CANVAS & ENVIRONMENT INITIALIZATION
+    // ========================================================================
+    function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        sleigh.x = Math.max(75, Math.min(175, width * 0.17));
+        if (currentState === STATE.START || currentState === STATE.SHOP) {
+            sleigh.y = height * 0.42;
+        } else {
+            sleigh.y = Math.max(55, Math.min(height - 95, sleigh.y));
+        }
+
+        initBackdrop();
+    }
+
+    function initBackdrop() {
+        stars = [];
+        const starCount = Math.floor((width * height) / 8500);
+        for (let i = 0; i < starCount; i++) {
+            stars.push({
+                x: Math.random() * width,
+                y: Math.random() * (height * 0.72),
+                radius: Math.random() * 1.8 + 0.5,
+                phase: Math.random() * Math.PI * 2,
+                speed: Math.random() * 2 + 1
+            });
+        }
+
+        snowflakes = [];
+        const snowCount = Math.floor((width * height) / 7000);
+        for (let i = 0; i < snowCount; i++) {
+            snowflakes.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 3 + 1.2,
+                vx: -(Math.random() * 65 + 30),
+                vy: Math.random() * 55 + 35,
+                wobble: Math.random() * Math.PI * 2
+            });
+        }
+
+        mountainsFar = [];
+        let mx = 0;
+        while (mx < width + 450) {
+            const w = 180 + Math.random() * 160;
+            const h = 110 + Math.random() * 90;
+            mountainsFar.push({ x: mx, w, h });
+            mx += w * 0.75;
+        }
+
+        mountainsNear = [];
+        mx = 0;
+        while (mx < width + 450) {
+            const w = 140 + Math.random() * 140;
+            const h = 75 + Math.random() * 65;
+            mountainsNear.push({ x: mx, w, h });
+            mx += w * 0.8;
+        }
+
+        // Village houses with interactive chimneys!
+        rooftops = [];
+        let rx = 120;
+        while (rx < width + 400) {
+            rooftops.push(createRooftop(rx));
+            rx += 180 + Math.random() * 110;
+        }
+    }
+
+    function createRooftop(xPos) {
+        const w = 95 + Math.random() * 55;
+        const h = 42 + Math.random() * 24;
+        const hasTargetChimney = Math.random() > 0.28;
+        return {
+            x: xPos,
+            w,
+            h,
+            hasTargetChimney,
+            delivered: false,
+            windows: Math.floor(Math.random() * 2) + 2,
+            roofColor: Math.random() > 0.5 ? '#1e293b' : '#31102f'
+        };
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // ========================================================================
+    // 6. HUD, COMBO & SCORE HELPERS
+    // ========================================================================
+    function renderHearts() {
+        livesContainer.innerHTML = '';
+        for (let i = 0; i < MAX_LIVES; i++) {
+            const isLost = i >= lives;
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('class', `heart-icon ${isLost ? 'lost' : ''}`);
+            svg.innerHTML = `<path fill="#ef4444" stroke="#fecaca" stroke-width="1.5" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>`;
+            livesContainer.appendChild(svg);
+        }
+    }
+
+    function registerCombo(x, y) {
+        const mintLvl = saveData.upgrades.mint || 1;
+        comboCount++;
+        comboTimer = 3.4 + (mintLvl - 1) * 0.45;
+
+        const mult = getComboMultiplier();
+        comboPill.classList.add('active');
+        if (feverTimer > 0) {
+            comboPill.classList.add('fever');
+            comboText.textContent = `🌟 FEVER ${mult}x!`;
+        } else {
+            comboPill.classList.remove('fever');
+            comboText.textContent = `🔥 ${comboCount} HIT (${mult}x)`;
+        }
+
+        // Trigger SANTA FEVER at 10 consecutive hits!
+        if (comboCount >= 10 && feverTimer <= 0) {
+            feverTimer = 8.5;
+            screenShake = 12;
+            audio.playFeverStart();
+            emitSparkles(sleigh.x, sleigh.y, '#fde047', 36, 290);
+            floatingTexts.push({
+                text: '🌟 SANTA FEVER! 🌟',
+                x: sleigh.x + 60,
+                y: sleigh.y - 40,
+                vy: -45,
+                alpha: 1.3,
+                color: '#fde047',
+                big: true
+            });
+        }
+    }
+
+    function getComboMultiplier() {
+        let base = 1;
+        if (comboCount >= 10) base = 5;
+        else if (comboCount >= 6) base = 3;
+        else if (comboCount >= 3) base = 2;
+        return feverTimer > 0 ? base * 2 : base;
+    }
+
+    function addScoreAndCoins(basePts, baseCoins, x, y, labelOverride = null, color = '#fbbf24') {
+        const mult = getComboMultiplier();
+        const mintBonus = 1 + ((saveData.upgrades.mint || 1) - 1) * 0.25;
+
+        const ptsEarned = Math.round(basePts * mult);
+        const coinsEarned = Math.round(baseCoins * mintBonus * (feverTimer > 0 ? 2 : 1));
+
+        score += ptsEarned;
+        scoreEl.textContent = Math.floor(score);
+
+        if (coinsEarned > 0) {
+            runCoins += coinsEarned;
+            saveData.coins += coinsEarned;
+            coinsEl.textContent = saveData.coins;
+        }
+
+        if (x !== undefined && y !== undefined) {
+            const text = labelOverride || `+${ptsEarned}${coinsEarned > 0 ? ` (+${coinsEarned}🪙)` : ''}`;
+            floatingTexts.push({
+                text,
+                x,
+                y,
+                vy: -58,
+                alpha: 1,
+                color,
+                big: Boolean(labelOverride)
+            });
+        }
+    }
+
+    function updatePowerupHUD() {
+        if (shieldTimer > 0) {
+            badgeShield.classList.add('active');
+            shieldTimerEl.textContent = `Shield ${shieldTimer.toFixed(1)}s`;
+        } else {
+            badgeShield.classList.remove('active');
+        }
+
+        if (magnetTimer > 0) {
+            badgeMagnet.classList.add('active');
+            magnetTimerEl.textContent = `Magnet ${magnetTimer.toFixed(1)}s`;
+        } else {
+            badgeMagnet.classList.remove('active');
+        }
+
+        if (feverTimer > 0) {
+            badgeFever.classList.add('active');
+            feverTimerEl.textContent = `FEVER ${feverTimer.toFixed(1)}s`;
+        } else {
+            badgeFever.classList.remove('active');
+        }
+
+        boostBarFill.style.width = `${Math.max(0, Math.min(100, boostEnergy))}%`;
+    }
+
+    // ========================================================================
+    // 7. GIFT DROP MECHANIC & INPUT CONTROLS
+    // ========================================================================
+    function dropGift() {
+        if (currentState !== STATE.PLAYING) return;
+        if (giftDropCooldown > 0) return;
+
+        giftDropCooldown = 0.28;
+        audio.playDropGift();
+
+        const ribbonColors = ['#fbbf24', '#38bdf8', '#4ade80', '#f472b6'];
+        const boxColors = ['#dc2626', '#2563eb', '#16a34a', '#9333ea'];
+        const idx = Math.floor(Math.random() * boxColors.length);
+
+        droppedGifts.push({
+            x: sleigh.x - 10,
+            y: sleigh.y + 16,
+            vx: currentSpeed * 0.25,
+            vy: 140,
+            rot: 0,
+            vRot: (Math.random() - 0.5) * 6,
+            boxColor: boxColors[idx],
+            ribbonColor: ribbonColors[idx]
+        });
+    }
+
+    function togglePause() {
+        if (currentState === STATE.PLAYING) {
+            currentState = STATE.PAUSED;
+            pauseScreen.classList.remove('hidden');
+            audio.stopMusic();
+        } else if (currentState === STATE.PAUSED) {
+            currentState = STATE.PLAYING;
+            pauseScreen.classList.add('hidden');
+            lastTime = performance.now();
+            if (audio.musicEnabled) audio.startMusic();
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+            keys.up = true;
+            sleigh.targetY = null;
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+            keys.down = true;
+            sleigh.targetY = null;
+        }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ShiftLeft') {
+            keys.boost = true;
+        }
+        if (e.code === 'Space') {
+            e.preventDefault();
+            if (currentState === STATE.PLAYING) {
+                dropGift();
+            } else if (currentState === STATE.START || currentState === STATE.GAMEOVER) {
+                startGame();
+            }
+        }
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+            if (currentState === STATE.PLAYING || currentState === STATE.PAUSED) {
+                togglePause();
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ShiftLeft') keys.boost = false;
+    });
+
+    function handlePointerMove(clientY) {
+        if (currentState !== STATE.PLAYING) return;
+        sleigh.targetY = Math.max(55, Math.min(height - 95, clientY));
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (currentState === STATE.PLAYING) {
+            pointerActive = true;
+            handlePointerMove(e.clientY);
+        }
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (pointerActive && currentState === STATE.PLAYING) handlePointerMove(e.clientY);
+    });
+    window.addEventListener('mouseup', () => { pointerActive = false; });
+
+    canvas.addEventListener('touchstart', (e) => {
+        if (currentState === STATE.PLAYING && e.touches.length > 0) {
+            pointerActive = true;
+            handlePointerMove(e.touches[0].clientY);
+        }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+        if (currentState === STATE.PLAYING && e.touches.length > 0) {
+            handlePointerMove(e.touches[0].clientY);
+        }
+    }, { passive: true });
+    canvas.addEventListener('touchend', () => { pointerActive = false; });
+
+    // On-screen Touch/Click Pads
+    padDrop.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        padDrop.classList.add('pressed');
+        dropGift();
+    });
+    padDrop.addEventListener('pointerup', () => padDrop.classList.remove('pressed'));
+    padDrop.addEventListener('pointerleave', () => padDrop.classList.remove('pressed'));
+
+    padBoost.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        keys.boost = true;
+        padBoost.classList.add('pressed');
+    });
+    padBoost.addEventListener('pointerup', () => {
+        keys.boost = false;
+        padBoost.classList.remove('pressed');
+    });
+    padBoost.addEventListener('pointerleave', () => {
+        keys.boost = false;
+        padBoost.classList.remove('pressed');
+    });
+
+    // UI Button Listeners
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    openShopStartBtn.addEventListener('click', () => openShop(STATE.START));
+    openShopOverBtn.addEventListener('click', () => openShop(STATE.GAMEOVER));
+    closeShopBtn.addEventListener('click', closeShop);
+    btnPause.addEventListener('click', togglePause);
+    resumeBtn.addEventListener('click', togglePause);
+    quitBtn.addEventListener('click', () => {
+        pauseScreen.classList.add('hidden');
+        mobileActionBar.classList.add('hidden');
+        currentState = STATE.START;
+        startScreen.classList.remove('hidden');
+        syncWalletDisplays();
+    });
+
+    btnMusic.addEventListener('click', () => {
+        audio.musicEnabled = !audio.musicEnabled;
+        btnMusic.classList.toggle('muted', !audio.musicEnabled);
+        if (audio.musicEnabled && currentState === STATE.PLAYING) {
+            audio.startMusic();
+        } else {
+            audio.stopMusic();
+        }
+    });
+
+    btnSfx.addEventListener('click', () => {
+        audio.sfxEnabled = !audio.sfxEnabled;
+        btnSfx.classList.toggle('muted', !audio.sfxEnabled);
+        if (audio.sfxEnabled) audio.playCollectPresent();
+    });
+
+    // ========================================================================
+    // 8. GAME LIFECYCLE (START & GAME OVER)
+    // ========================================================================
+    function startGame() {
+        audio.init();
+        currentState = STATE.PLAYING;
+        score = 0;
+        runCoins = 0;
+        distanceMeters = 0;
+        lives = MAX_LIVES;
+        currentSpeed = baseSpeed;
+        screenShake = 0;
+        hitStopTimer = 0;
+
+        comboCount = 0;
+        comboTimer = 0;
+        feverTimer = 0;
+        boostEnergy = 100;
+        isBoosting = false;
+
+        // Upgrade perk: North Star Shield Lv.3+ grants starting shield!
+        const shieldLvl = saveData.upgrades.shield || 1;
+        shieldTimer = shieldLvl >= 3 ? (4 + (shieldLvl - 3) * 2.5) : 0;
+        magnetTimer = 0;
+        invulnTimer = 0;
+        giftDropCooldown = 0;
+
+        sleigh.y = height * 0.4;
+        sleigh.vy = 0;
+        sleigh.tilt = 0;
+        sleigh.targetY = null;
+
+        obstacles = [];
+        collectibles = [];
+        droppedGifts = [];
+        particles = [];
+        floatingTexts = [];
+
+        obstacleSpawnTimer = 1.1;
+        collectibleSpawnTimer = 0.55;
+
+        scoreEl.textContent = '0';
+        syncWalletDisplays();
+        renderHearts();
+        updatePowerupHUD();
+        comboPill.classList.remove('active', 'fever');
+
+        startScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        shopScreen.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
+        mobileActionBar.classList.remove('hidden');
+
+        if (audio.musicEnabled) audio.startMusic();
+    }
+
+    function triggerGameOver() {
+        currentState = STATE.GAMEOVER;
+        audio.stopMusic();
+        audio.playGameOver();
+        mobileActionBar.classList.add('hidden');
+
+        const finalVal = Math.floor(score);
+        let isNewRecord = false;
+        if (finalVal > saveData.highScore) {
+            saveData.highScore = finalVal;
+            isNewRecord = true;
+        }
+        persistSave();
+        syncWalletDisplays();
+
+        finalScoreEl.textContent = finalVal;
+        finalCoinsEl.textContent = `+${runCoins} 🪙`;
+        finalBestEl.textContent = saveData.highScore;
+        newRecordBadge.style.display = isNewRecord ? 'inline-block' : 'none';
+
+        const flavors = [
+            "Visit the North Pole Workshop to upgrade your sleigh & unlock trails!",
+            "Drop presents down glowing chimneys to build 10x SANTA FEVER!",
+            "Rudolph loved that flight—ready to break another record?",
+            "Tip: Hold Boost (D / Right) to blast through tight spots!"
+        ];
+        gameoverFlavor.textContent = flavors[Math.floor(Math.random() * flavors.length)];
+        gameoverScreen.classList.remove('hidden');
+    }
+
+    // ========================================================================
+    // 9. SPAWNERS & PARTICLE EFFECTS
+    // ========================================================================
+    function spawnObstacle() {
+        const types = ['pine', 'snowman', 'iceberg', 'stormcloud', 'ornament'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        const spawnX = width + 90;
+
+        if (type === 'pine') {
+            const treeH = Math.min(height * 0.36, 95 + Math.random() * 95);
+            const treeW = treeH * 0.56;
+            obstacles.push({
+                type: 'pine',
+                x: spawnX,
+                y: height - 34 - treeH,
+                w: treeW,
+                h: treeH,
+                hitPadX: treeW * 0.25,
+                hitPadY: treeH * 0.15
+            });
+        } else if (type === 'snowman') {
+            const size = 60 + Math.random() * 18;
+            obstacles.push({
+                type: 'snowman',
+                x: spawnX,
+                baseY: height - 34 - size,
+                y: height - 34 - size,
+                w: size * 0.72,
+                h: size,
+                bouncePhase: Math.random() * Math.PI * 2,
+                hitPadX: 10,
+                hitPadY: 8
+            });
+        } else if (type === 'iceberg') {
+            const size = 60 + Math.random() * 26;
+            const yPos = 65 + Math.random() * Math.max(110, height * 0.52);
+            obstacles.push({
+                type: 'iceberg',
+                x: spawnX,
+                baseY: yPos,
+                y: yPos,
+                w: size,
+                h: size * 0.85,
+                bobPhase: Math.random() * Math.PI * 2,
+                hitPadX: 12,
+                hitPadY: 12
+            });
+        } else if (type === 'stormcloud') {
+            const yPos = 65 + Math.random() * (height * 0.38);
+            obstacles.push({
+                type: 'stormcloud',
+                x: spawnX,
+                y: yPos,
+                w: 88,
+                h: 52,
+                flashTimer: Math.random() * 2,
+                hitPadX: 12,
+                hitPadY: 10
+            });
+        } else if (type === 'ornament') {
+            // Rogue swinging/bobbing giant ornament drone
+            const yPos = 85 + Math.random() * (height - 230);
+            obstacles.push({
+                type: 'ornament',
+                x: spawnX,
+                baseY: yPos,
+                y: yPos,
+                w: 54,
+                h: 54,
+                phase: Math.random() * Math.PI * 2,
+                hitPadX: 10,
+                hitPadY: 10
+            });
+        }
+    }
+
+    function spawnCollectible() {
+        const roll = Math.random();
+        let type = 'coin';
+        let size = 26;
+
+        if (roll > 0.91) {
+            type = 'bell';
+            size = 34;
+        } else if (roll > 0.79) {
+            type = 'candycane';
+            size = 34;
+        } else if (roll > 0.56) {
+            type = 'present';
+            size = 32;
+        }
+
+        const margin = 75;
+        const yPos = margin + Math.random() * Math.max(100, height - margin * 2.3);
+
+        // Occasionally spawn an arc of 3 Candy Coins!
+        if (type === 'coin' && Math.random() > 0.55) {
+            for (let k = 0; k < 3; k++) {
+                collectibles.push({
+                    type: 'coin',
+                    x: width + 50 + k * 44,
+                    y: yPos - Math.sin((k / 2) * Math.PI) * 26,
+                    size: 24,
+                    phase: k * 0.6
+                });
+            }
+        } else {
+            collectibles.push({
+                type,
+                x: width + 50,
+                y: yPos,
+                size,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+    }
+
+    function emitSparkles(x, y, color, count = 14, speed = 160) {
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+            const spd = (0.4 + Math.random() * 0.8) * speed;
+            particles.push({
+                x,
+                y,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd,
+                size: 2.5 + Math.random() * 3.5,
+                alpha: 1,
+                decay: 1.4 + Math.random() * 0.8,
+                color
+            });
+        }
+    }
+
+    function emitTrailParticle() {
+        const trail = saveData.equippedTrail || 'stardust';
+        let color = '#fbbf24';
+        let size = 2.2 + Math.random() * 2.8;
+
+        if (feverTimer > 0) {
+            color = Math.random() > 0.5 ? '#fde047' : '#f97316';
+            size += 1.5;
+        } else if (trail === 'aurora') {
+            const palette = ['#34d399', '#38bdf8', '#a855f7'];
+            color = palette[Math.floor(Math.random() * palette.length)];
+        } else if (trail === 'peppermint') {
+            color = Math.random() > 0.5 ? '#ef4444' : '#ffffff';
+        } else if (trail === 'blizzard') {
+            color = Math.random() > 0.4 ? '#bae6fd' : '#ffffff';
+        } else {
+            color = Math.random() > 0.4 ? '#fbbf24' : '#ffffff';
+        }
+
+        particles.push({
+            x: sleigh.x - 42,
+            y: sleigh.y + 12 + (Math.random() - 0.5) * 14,
+            vx: -currentSpeed * 0.45 - Math.random() * 65,
+            vy: (Math.random() - 0.5) * 28,
+            size,
+            alpha: 0.95,
+            decay: 1.75,
+            color
+        });
+    }
+
+    // ========================================================================
+    // 10. MAIN SIMULATION UPDATE
+    // ========================================================================
+    function update(dt) {
+        if (currentState === STATE.PAUSED) return;
+
+        if (hitStopTimer > 0) {
+            hitStopTimer -= dt;
+            return;
+        }
+
+        gameTime += dt;
+
+        if (screenShake > 0) {
+            screenShake = Math.max(0, screenShake - dt * 28);
+        }
+
+        // Stars & Shooting Stars
+        for (const s of stars) s.phase += s.speed * dt;
+        if (Math.random() < 0.015 && shootingStars.length < 2) {
+            shootingStars.push({
+                x: Math.random() * width * 0.8 + width * 0.2,
+                y: Math.random() * height * 0.25,
+                vx: -480 - Math.random() * 220,
+                vy: 180 + Math.random() * 90,
+                life: 0.7
+            });
+        }
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+            const ss = shootingStars[i];
+            ss.x += ss.vx * dt;
+            ss.y += ss.vy * dt;
+            ss.life -= dt;
+            if (ss.life <= 0) shootingStars.splice(i, 1);
+        }
+
+        // Snowfall (stronger diagonal wind in Blizzard Peaks!)
+        const isBlizzard = currentBiomeIndex === 2;
+        const windMult = (currentState === STATE.PLAYING ? currentSpeed / baseSpeed : 0.6) * (isBlizzard ? 1.85 : 1);
+        for (const flake of snowflakes) {
+            flake.wobble += dt * 2.5;
+            flake.x += (flake.vx * windMult + Math.sin(flake.wobble) * 18) * dt;
+            flake.y += flake.vy * dt;
+            if (flake.x < -10) {
+                flake.x = width + 10;
+                flake.y = Math.random() * height;
+            }
+            if (flake.y > height + 10) {
+                flake.y = -10;
+                flake.x = Math.random() * width;
+            }
+        }
+
+        // Parallax scrolling
+        const scrollSpeed = currentState === STATE.PLAYING ? currentSpeed : 95;
+        for (const m of mountainsFar) {
+            m.x -= scrollSpeed * 0.14 * dt;
+            if (m.x + m.w < 0) m.x = width + 40;
+        }
+        for (const m of mountainsNear) {
+            m.x -= scrollSpeed * 0.28 * dt;
+            if (m.x + m.w < 0) m.x = width + 40;
+        }
+        for (let i = 0; i < rooftops.length; i++) {
+            const r = rooftops[i];
+            r.x -= scrollSpeed * 0.62 * dt;
+            if (r.x + r.w < -40) {
+                const rightmost = Math.max(...rooftops.map((item) => item.x + item.w));
+                rooftops[i] = createRooftop(Math.max(width + 40, rightmost + 95 + Math.random() * 90));
+            }
+        }
+
+        // Idle hover on Start or Shop screens
+        if (currentState === STATE.START || currentState === STATE.SHOP) {
+            sleigh.y = height * 0.42 + Math.sin(gameTime * 2.6) * 16;
+            sleigh.tilt = Math.cos(gameTime * 2.6) * 0.08;
+            if (Math.random() < 0.5) emitTrailParticle();
+            updateParticles(dt);
+            return;
+        }
+
+        if (currentState !== STATE.PLAYING) {
+            updateParticles(dt);
+            return;
+        }
+
+        // Cooldowns & Powerup Timers
+        if (giftDropCooldown > 0) giftDropCooldown = Math.max(0, giftDropCooldown - dt);
+        if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+        if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
+        if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+        if (feverTimer > 0) {
+            feverTimer = Math.max(0, feverTimer - dt);
+            if (feverTimer === 0) {
+                comboCount = 0;
+                comboPill.classList.remove('active', 'fever');
+            }
+        } else if (comboTimer > 0) {
+            comboTimer -= dt;
+            if (comboTimer <= 0) {
+                comboCount = 0;
+                comboPill.classList.remove('active', 'fever');
+            }
+        }
+
+        // Boost Energy Management
+        const runnerLvl = saveData.upgrades.runners || 1;
+        const drainRate = Math.max(22, 42 - (runnerLvl - 1) * 4.5);
+        const rechargeRate = 18 + (runnerLvl - 1) * 4;
+
+        if (keys.boost && boostEnergy > 4) {
+            isBoosting = true;
+            boostEnergy = Math.max(0, boostEnergy - drainRate * dt);
+            if (boostEnergy === 0) keys.boost = false;
+        } else {
+            isBoosting = false;
+            boostEnergy = Math.min(100, boostEnergy + rechargeRate * dt);
+        }
+
+        // Speed & Biome Progression
+        const difficultySpeed = Math.min(720, baseSpeed + distanceMeters * 0.14);
+        const boostMult = feverTimer > 0 ? 1.45 : (isBoosting ? 1.38 : 1.0);
+        currentSpeed = difficultySpeed * boostMult;
+
+        distanceMeters += (currentSpeed * dt) * 0.05;
+        score += (currentSpeed * dt) * 0.045 * getComboMultiplier();
+        scoreEl.textContent = Math.floor(score);
+
+        // Update Biome every 450m
+        const newBiomeIdx = Math.floor(distanceMeters / 450) % BIOMES.length;
+        if (newBiomeIdx !== currentBiomeIndex) {
+            currentBiomeIndex = newBiomeIdx;
+            biomeNameEl.textContent = BIOMES[currentBiomeIndex].name;
+            floatingTexts.push({
+                text: `✨ Entering ${BIOMES[currentBiomeIndex].name}!`,
+                x: width * 0.5,
+                y: height * 0.25,
+                vy: -25,
+                alpha: 1.4,
+                color: '#bae6fd',
+                big: true
+            });
+        }
+
+        updatePowerupHUD();
+
+        // Sleigh Vertical Physics
+        const agilityBonus = 1 + (runnerLvl - 1) * 0.12;
+        const accel = 1600 * agilityBonus;
+        const maxVy = 500 * agilityBonus;
+        const drag = 0.88;
+
+        if (sleigh.targetY !== null) {
+            const diff = sleigh.targetY - sleigh.y;
+            sleigh.vy = Math.max(-maxVy * 1.25, Math.min(maxVy * 1.25, diff * 10));
+        } else {
+            if (keys.up) {
+                sleigh.vy -= accel * dt;
+            } else if (keys.down) {
+                sleigh.vy += accel * dt;
+            } else {
+                sleigh.vy += 310 * dt;
+                sleigh.vy *= Math.pow(drag, dt * 60);
+            }
+            sleigh.vy = Math.max(-maxVy, Math.min(maxVy, sleigh.vy));
+        }
+
+        sleigh.y += sleigh.vy * dt;
+        const topBound = 54;
+        const bottomBound = height - 88;
+        if (sleigh.y < topBound) {
+            sleigh.y = topBound;
+            sleigh.vy = 0;
+        } else if (sleigh.y > bottomBound) {
+            sleigh.y = bottomBound;
+            sleigh.vy = 0;
+        }
+
+        const targetTilt = Math.max(-0.32, Math.min(0.32, sleigh.vy / 950));
+        sleigh.tilt += (targetTilt - sleigh.tilt) * Math.min(1, dt * 12);
+
+        if (Math.random() < (isBoosting || feverTimer > 0 ? 0.95 : 0.72)) {
+            emitTrailParticle();
+        }
+
+        // Update Dropped Gifts & Check Chimney Bullseyes!
+        for (let i = droppedGifts.length - 1; i >= 0; i--) {
+            const g = droppedGifts[i];
+            g.vy += 680 * dt; // Gravity
+            g.x += g.vx * dt;
+            g.y += g.vy * dt;
+            g.rot += g.vRot * dt;
+
+            let hitChimney = false;
+            for (const r of rooftops) {
+                if (!r.hasTargetChimney || r.delivered) continue;
+                const chimX = r.x + r.w * 0.72;
+                const chimTopY = height - 30 - r.h - 22;
+
+                if (Math.abs(g.x - chimX) < 28 && g.y >= chimTopY - 12 && g.y <= chimTopY + 26) {
+                    r.delivered = true;
+                    hitChimney = true;
+                    audio.playChimneyBullseye();
+                    registerCombo(chimX, chimTopY);
+                    addScoreAndCoins(250, 15, chimX, chimTopY - 15, '🎯 CHIMNEY BULLSEYE! +15🪙', '#4ade80');
+                    emitSparkles(chimX, chimTopY, '#4ade80', 22, 210);
+                    break;
+                }
+            }
+
+            if (hitChimney || g.y > height - 24) {
+                if (!hitChimney) {
+                    emitSparkles(g.x, height - 30, '#ffffff', 6, 80);
+                }
+                droppedGifts.splice(i, 1);
+            }
+        }
+
+        // Spawn Obstacles & Collectibles
+        const difficultyFactor = Math.max(0.55, 1 - distanceMeters / 5000);
+        obstacleSpawnTimer -= dt;
+        if (obstacleSpawnTimer <= 0) {
+            spawnObstacle();
+            obstacleSpawnTimer = (1.1 + Math.random() * 0.8) * difficultyFactor;
+        }
+
+        collectibleSpawnTimer -= dt;
+        if (collectibleSpawnTimer <= 0) {
+            spawnCollectible();
+            collectibleSpawnTimer = 0.65 + Math.random() * 0.55;
+        }
+
+        // Player AABB
+        const pBox = {
+            left: sleigh.x - 32,
+            right: sleigh.x + 42,
+            top: sleigh.y - 16,
+            bottom: sleigh.y + 18
+        };
+
+        // Update Obstacles
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i];
+            obs.x -= currentSpeed * dt;
+
+            if (obs.type === 'snowman') {
+                obs.bouncePhase += dt * 5.2;
+                obs.y = obs.baseY - Math.abs(Math.sin(obs.bouncePhase)) * 26;
+            } else if (obs.type === 'iceberg') {
+                obs.bobPhase += dt * 2.8;
+                obs.y = obs.baseY + Math.sin(obs.bobPhase) * 14;
+            } else if (obs.type === 'stormcloud') {
+                obs.flashTimer += dt * 4;
+            } else if (obs.type === 'ornament') {
+                obs.phase += dt * 3.8;
+                obs.y = obs.baseY + Math.sin(obs.phase) * 34;
+            }
+
+            const oBox = {
+                left: obs.x + obs.hitPadX,
+                right: obs.x + obs.w - obs.hitPadX,
+                top: obs.y + obs.hitPadY,
+                bottom: obs.y + obs.h - obs.hitPadY
+            };
+
+            const collided = pBox.right > oBox.left &&
+                             pBox.left < oBox.right &&
+                             pBox.bottom > oBox.top &&
+                             pBox.top < oBox.bottom;
+
+            if (collided) {
+                if (feverTimer > 0) {
+                    // Smash straight through hazards in SANTA FEVER!
+                    audio.playCollectPresent();
+                    addScoreAndCoins(150, 5, obs.x + obs.w / 2, obs.y, '💥 FEVER SMASH!', '#fde047');
+                    emitSparkles(obs.x + obs.w / 2, obs.y + obs.h / 2, '#fde047', 20, 250);
+                    obstacles.splice(i, 1);
+                    continue;
+                } else if (shieldTimer > 0) {
+                    shieldTimer = 0;
+                    invulnTimer = 1.0;
+                    hitStopTimer = 0.04;
+                    audio.playShieldBreak();
+                    emitSparkles(obs.x + obs.w / 2, obs.y + obs.h / 2, '#38bdf8', 22, 230);
+                    obstacles.splice(i, 1);
+                    updatePowerupHUD();
+                    continue;
+                } else if (invulnTimer <= 0) {
+                    lives--;
+                    comboCount = 0;
+                    comboTimer = 0;
+                    comboPill.classList.remove('active', 'fever');
+                    renderHearts();
+                    invulnTimer = 1.6;
+                    hitStopTimer = 0.06;
+                    screenShake = 15;
+                    audio.playCrash();
+                    emitSparkles(sleigh.x, sleigh.y, '#ef4444', 24, 240);
+                    obstacles.splice(i, 1);
+
+                    if (lives <= 0) {
+                        triggerGameOver();
+                        return;
+                    }
+                    continue;
+                }
+            }
+
+            if (obs.x + obs.w < -100) obstacles.splice(i, 1);
+        }
+
+        // Update Collectibles
+        const magnetLvl = saveData.upgrades.magnet || 1;
+        const pullRadius = (magnetTimer > 0 || feverTimer > 0)
+            ? (350 + (magnetLvl - 1) * 55)
+            : (75 + (magnetLvl - 1) * 28);
+
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+            const col = collectibles[i];
+            col.phase += dt * 4.5;
+
+            const dx = sleigh.x - col.x;
+            const dy = sleigh.y - col.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < pullRadius && dist > 1) {
+                const pullSpeed = (magnetTimer > 0 || feverTimer > 0) ? 580 : 340;
+                col.x += (dx / dist) * pullSpeed * dt;
+                col.y += (dy / dist) * pullSpeed * dt;
+            } else {
+                col.x -= currentSpeed * dt;
+            }
+
+            const floatY = col.y + Math.sin(col.phase) * 6;
+            const pickupDist = Math.hypot(sleigh.x + 8 - col.x, sleigh.y - floatY);
+
+            if (pickupDist < col.size * 0.75 + 34) {
+                registerCombo(col.x, floatY);
+
+                if (col.type === 'coin') {
+                    audio.playCoin();
+                    addScoreAndCoins(50, 5, col.x, floatY, null, '#fde047');
+                    emitSparkles(col.x, floatY, '#fde047', 10, 150);
+                } else if (col.type === 'present') {
+                    audio.playCollectPresent();
+                    addScoreAndCoins(120, 10, col.x, floatY, null, '#4ade80');
+                    emitSparkles(col.x, floatY, '#4ade80', 14, 175);
+                } else if (col.type === 'candycane') {
+                    audio.playCollectCandy();
+                    const shieldLvl = saveData.upgrades.shield || 1;
+                    shieldTimer = 7.5 + (shieldLvl - 1) * 1.5;
+                    addScoreAndCoins(250, 12, col.x, floatY, '🛡️ MAGIC SHIELD!', '#38bdf8');
+                    emitSparkles(col.x, floatY, '#38bdf8', 18, 200);
+                    updatePowerupHUD();
+                } else if (col.type === 'bell') {
+                    audio.playCollectBell();
+                    magnetTimer = 8.5 + (magnetLvl - 1) * 1.5;
+                    addScoreAndCoins(400, 20, col.x, floatY, '🔔 JINGLE MAGNET!', '#fbbf24');
+                    emitSparkles(col.x, floatY, '#fbbf24', 22, 230);
+                    updatePowerupHUD();
+                }
+                collectibles.splice(i, 1);
+                continue;
+            }
+
+            if (col.x < -80) collectibles.splice(i, 1);
+        }
+
+        updateParticles(dt);
+    }
+
+    function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.alpha -= p.decay * dt;
+            if (p.alpha <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y += ft.vy * dt;
+            ft.alpha -= 1.1 * dt;
+            if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+        }
+    }
+
+    // ========================================================================
+    // 11. PROCEDURAL RENDERING (BIOMES, CHIMNEYS, SLEIGH SKINS & HAZARDS)
+    // ========================================================================
+    function drawBackground() {
+        const biome = BIOMES[currentBiomeIndex];
+
+        // 1. Sky Gradient (Turns Radiant Gold during SANTA FEVER!)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        if (feverTimer > 0) {
+            skyGrad.addColorStop(0, '#451a03');
+            skyGrad.addColorStop(0.55, '#92400e');
+            skyGrad.addColorStop(1, '#d97706');
+        } else {
+            skyGrad.addColorStop(0, biome.skyTop);
+            skyGrad.addColorStop(0.55, biome.skyMid);
+            skyGrad.addColorStop(1, biome.skyBot);
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. Aurora Borealis Ribbons
+        if (biome.aurora || feverTimer > 0) {
+            ctx.save();
+            for (let band = 0; band < 2; band++) {
+                const auroraGrad = ctx.createLinearGradient(0, height * 0.05, 0, height * 0.42);
+                if (feverTimer > 0) {
+                    auroraGrad.addColorStop(0, 'rgba(254, 240, 138, 0)');
+                    auroraGrad.addColorStop(0.5, 'rgba(253, 224, 71, 0.25)');
+                    auroraGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                } else if (band === 0) {
+                    auroraGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+                    auroraGrad.addColorStop(0.5, 'rgba(52, 211, 153, 0.16)');
+                    auroraGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                } else {
+                    auroraGrad.addColorStop(0, 'rgba(139, 92, 246, 0)');
+                    auroraGrad.addColorStop(0.5, 'rgba(45, 212, 191, 0.12)');
+                    auroraGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+                }
+                ctx.fillStyle = auroraGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, height * 0.35);
+                for (let x = 0; x <= width + 60; x += 60) {
+                    const wave = Math.sin(x * 0.004 + gameTime * (0.7 + band * 0.3) + band) * 35;
+                    ctx.lineTo(x, height * (0.16 + band * 0.07) + wave);
+                }
+                ctx.lineTo(width, height * 0.45);
+                ctx.lineTo(0, height * 0.45);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // 3. Stars & Shooting Stars
+        for (const s of stars) {
+            const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase));
+            ctx.fillStyle = `rgba(255, 252, 230, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        for (const ss of shootingStars) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(254, 249, 195, ${ss.life})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(ss.x, ss.y);
+            ctx.lineTo(ss.x - ss.vx * 0.08, ss.y - ss.vy * 0.08);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 4. Full Winter Moon
+        const moonX = width * 0.82;
+        const moonY = height * 0.18;
+        const moonR = Math.min(44, Math.max(28, width * 0.035));
+        const moonHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.2);
+        moonHalo.addColorStop(0, 'rgba(254, 249, 195, 0.32)');
+        moonHalo.addColorStop(1, 'rgba(254, 249, 195, 0)');
+        ctx.fillStyle = moonHalo;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5. Distant Mountains
+        ctx.fillStyle = 'rgba(15, 39, 76, 0.85)';
+        for (const m of mountainsFar) {
+            ctx.beginPath();
+            ctx.moveTo(m.x, height - 26);
+            ctx.lineTo(m.x + m.w * 0.5, height - 26 - m.h);
+            ctx.lineTo(m.x + m.w, height - 26);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.fillStyle = 'rgba(22, 54, 102, 0.9)';
+        for (const m of mountainsNear) {
+            ctx.beginPath();
+            ctx.moveTo(m.x, height - 26);
+            ctx.lineTo(m.x + m.w * 0.5, height - 26 - m.h);
+            ctx.lineTo(m.x + m.w, height - 26);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 6. Village Rooftops & Interactive Target Chimneys
+        for (const r of rooftops) {
+            const baseY = height - 28;
+            ctx.fillStyle = r.roofColor;
+            ctx.fillRect(r.x, baseY - r.h, r.w, r.h);
+
+            // Snowy pitched roof
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.moveTo(r.x - 6, baseY - r.h);
+            ctx.lineTo(r.x + r.w * 0.5, baseY - r.h - 18);
+            ctx.lineTo(r.x + r.w + 6, baseY - r.h);
+            ctx.closePath();
+            ctx.fill();
+
+            // Warm glowing windows
+            ctx.fillStyle = '#fbbf24';
+            const winSpacing = r.w / (r.windows + 1);
+            for (let wIdx = 1; wIdx <= r.windows; wIdx++) {
+                ctx.fillRect(r.x + winSpacing * wIdx - 4, baseY - r.h * 0.62, 8, 10);
+            }
+
+            // Target Chimney!
+            if (r.hasTargetChimney) {
+                const chimX = r.x + r.w * 0.72;
+                const chimTopY = baseY - r.h - 22;
+
+                // Brick chimney stack
+                ctx.fillStyle = '#991b1b';
+                ctx.fillRect(chimX - 9, chimTopY, 18, 22);
+                // Snow rim
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(chimX - 11, chimTopY - 2, 22, 4);
+
+                if (!r.delivered) {
+                    // Glowing golden beacon ring above open chimney
+                    const pulse = 0.6 + 0.4 * Math.sin(gameTime * 6);
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(74, 222, 128, ${pulse})`;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(chimX, chimTopY - 12, 11 + pulse * 3, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#4ade80';
+                    ctx.font = '700 12px "Fredoka", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🎁', chimX, chimTopY - 8);
+                    ctx.restore();
+                } else {
+                    // Delivered checkmark!
+                    ctx.fillStyle = '#fde047';
+                    ctx.font = '700 14px "Fredoka", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⭐', chimX, chimTopY - 8);
+                }
+            }
+        }
+
+        // 7. Foreground Snow Ground
+        const groundGrad = ctx.createLinearGradient(0, height - 32, 0, height);
+        groundGrad.addColorStop(0, '#f8fafc');
+        groundGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, height - 30, width, 30);
+    }
+
+    function drawDroppedGifts() {
+        for (const g of droppedGifts) {
+            ctx.save();
+            ctx.translate(g.x, g.y);
+            ctx.rotate(g.rot);
+
+            ctx.fillStyle = g.boxColor;
+            ctx.beginPath();
+            ctx.roundRect(-10, -10, 20, 20, 3);
+            ctx.fill();
+
+            ctx.fillStyle = g.ribbonColor;
+            ctx.fillRect(-2.5, -10, 5, 20);
+            ctx.fillRect(-10, -2.5, 20, 5);
+            ctx.restore();
+        }
+    }
+
+    function drawSleigh() {
+        if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) return;
+
+        const skin = saveData.equippedSleigh || 'crimson';
+        let bodyColor = '#b91c1c';
+        let trimColor = '#fbbf24';
+        let runnerColor = '#f59e0b';
+        let noseColor = '#ef4444';
+
+        if (skin === 'frostbite') {
+            bodyColor = '#0284c7';
+            trimColor = '#e0f2fe';
+            runnerColor = '#7dd3fc';
+            noseColor = '#38bdf8';
+        } else if (skin === 'gingerbread') {
+            bodyColor = '#92400e';
+            trimColor = '#ffffff';
+            runnerColor = '#ef4444';
+            noseColor = '#22c55e';
+        } else if (skin === 'starlight') {
+            bodyColor = '#d97706';
+            trimColor = '#fef08a';
+            runnerColor = '#fde047';
+            noseColor = '#fef08a';
+        }
+
+        ctx.save();
+        ctx.translate(sleigh.x, sleigh.y);
+        ctx.rotate(sleigh.tilt);
+
+        // Fever or Boost Thruster Flame
+        if (isBoosting || feverTimer > 0) {
+            const flameLen = 28 + Math.random() * 18;
+            const flameGrad = ctx.createLinearGradient(-34, 6, -34 - flameLen, 6);
+            flameGrad.addColorStop(0, feverTimer > 0 ? '#fde047' : '#38bdf8');
+            flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = flameGrad;
+            ctx.beginPath();
+            ctx.moveTo(-34, 0);
+            ctx.lineTo(-34 - flameLen, 6);
+            ctx.lineTo(-34, 12);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Magic Shield Bubble
+        if (shieldTimer > 0) {
+            const pulse = 1 + Math.sin(gameTime * 8) * 0.04;
+            ctx.save();
+            ctx.scale(pulse, pulse);
+            const shieldGrad = ctx.createRadialGradient(8, 0, 18, 8, 0, 66);
+            shieldGrad.addColorStop(0, 'rgba(56, 189, 248, 0.05)');
+            shieldGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.25)');
+            shieldGrad.addColorStop(1, 'rgba(186, 230, 253, 0.8)');
+            ctx.fillStyle = shieldGrad;
+            ctx.beginPath();
+            ctx.ellipse(8, 0, 68, 42, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Golden Reins
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(14, -4);
+        ctx.quadraticCurveTo(32, 4, 48, -6);
+        ctx.stroke();
+
+        // Rudolph Reindeer
+        ctx.save();
+        const gallop = Math.sin(gameTime * (isBoosting ? 20 : 14)) * 4;
+        ctx.translate(54, -4 + gallop * 0.4);
+
+        ctx.fillStyle = skin === 'frostbite' ? '#bae6fd' : (skin === 'starlight' ? '#fde68a' : '#92400e');
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 14, 8, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = skin === 'frostbite' ? '#7dd3fc' : '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-8, 7);
+        ctx.lineTo(-14 - gallop, 15);
+        ctx.moveTo(8, 7);
+        ctx.lineTo(14 + gallop, 14);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(12, -6, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(10, -11);
+        ctx.lineTo(7, -19);
+        ctx.moveTo(8, -15);
+        ctx.lineTo(13, -17);
+        ctx.stroke();
+
+        // Glowing Nose
+        const noseGlow = ctx.createRadialGradient(19, -6, 1, 19, -6, 11);
+        noseGlow.addColorStop(0, noseColor);
+        noseGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = noseGlow;
+        ctx.beginPath();
+        ctx.arc(19, -6, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = noseColor;
+        ctx.beginPath();
+        ctx.arc(18.5, -6, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Toy Sack
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.arc(-22, -8, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(-28, -22, 9, 9);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-19, -20, 8, 8);
+
+        // Santa
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(-4, -8, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(-2, -19, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(1, -16, 6, 0, Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-9, -22);
+        ctx.lineTo(4, -22);
+        ctx.lineTo(-12, -31);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-13, -31, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sleigh Body
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath();
+        ctx.moveTo(-36, -12);
+        ctx.quadraticCurveTo(-36, 12, -12, 12);
+        ctx.lineTo(16, 12);
+        ctx.quadraticCurveTo(26, 12, 24, -2);
+        ctx.lineTo(10, -2);
+        ctx.quadraticCurveTo(6, 4, -8, 4);
+        ctx.lineTo(-24, -12);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Sleigh Runners
+        ctx.strokeStyle = runnerColor;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-34, 18);
+        ctx.lineTo(22, 18);
+        ctx.quadraticCurveTo(32, 18, 30, 10);
+        ctx.moveTo(-18, 12);
+        ctx.lineTo(-18, 18);
+        ctx.moveTo(10, 12);
+        ctx.lineTo(10, 18);
+        ctx.stroke();
+
+        // Gingerbread Express Peppermint Wheel Accent
+        if (skin === 'gingerbread') {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-4, 14, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    function drawObstacles() {
+        for (const obs of obstacles) {
+            ctx.save();
+            if (obs.type === 'pine') {
+                const cx = obs.x + obs.w * 0.5;
+                ctx.fillStyle = '#5c3a21';
+                ctx.fillRect(cx - obs.w * 0.12, obs.y + obs.h * 0.82, obs.w * 0.24, obs.h * 0.18);
+
+                for (let t = 0; t < 3; t++) {
+                    const tierTop = obs.y + (obs.h * 0.22) * t;
+                    const tierBottom = obs.y + obs.h * (0.42 + t * 0.22);
+                    const halfW = obs.w * (0.28 + t * 0.12);
+
+                    ctx.fillStyle = t % 2 === 0 ? '#15803d' : '#166534';
+                    ctx.beginPath();
+                    ctx.moveTo(cx, tierTop);
+                    ctx.lineTo(cx - halfW, tierBottom);
+                    ctx.lineTo(cx + halfW, tierBottom);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = '#f1f5f9';
+                    ctx.beginPath();
+                    ctx.moveTo(cx, tierTop);
+                    ctx.lineTo(cx - halfW * 0.42, tierTop + (tierBottom - tierTop) * 0.36);
+                    ctx.lineTo(cx + halfW * 0.42, tierTop + (tierBottom - tierTop) * 0.36);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else if (obs.type === 'snowman') {
+                const cx = obs.x + obs.w * 0.5;
+                const bottomY = obs.y + obs.h;
+                const r1 = obs.w * 0.46;
+                const r2 = obs.w * 0.34;
+                const r3 = obs.w * 0.24;
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(cx, bottomY - r1, r1, 0, Math.PI * 2);
+                ctx.arc(cx, bottomY - r1 * 1.8 - r2 * 0.6, r2, 0, Math.PI * 2);
+                ctx.arc(cx, bottomY - r1 * 1.8 - r2 * 1.6 - r3 * 0.6, r3, 0, Math.PI * 2);
+                ctx.fill();
+
+                const headY = bottomY - r1 * 1.8 - r2 * 1.6 - r3 * 0.6;
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(cx - r3 * 0.9, headY + r3 * 0.75, r3 * 1.8, 5);
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(cx - r3 * 0.95, headY - r3 - 2, r3 * 1.9, 3);
+                ctx.fillRect(cx - r3 * 0.6, headY - r3 - 13, r3 * 1.2, 11);
+            } else if (obs.type === 'iceberg') {
+                const cx = obs.x + obs.w * 0.5;
+                const cy = obs.y + obs.h * 0.5;
+                const grad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y + obs.h);
+                grad.addColorStop(0, '#e0f2fe');
+                grad.addColorStop(0.5, '#38bdf8');
+                grad.addColorStop(1, '#0284c7');
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(cx, obs.y);
+                ctx.lineTo(obs.x + obs.w, cy - 6);
+                ctx.lineTo(obs.x + obs.w * 0.82, obs.y + obs.h);
+                ctx.lineTo(obs.x + obs.w * 0.18, obs.y + obs.h * 0.92);
+                ctx.lineTo(obs.x, cy + 4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            } else if (obs.type === 'stormcloud') {
+                const cx = obs.x + obs.w * 0.5;
+                const cy = obs.y + obs.h * 0.5;
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.arc(cx - 20, cy + 4, 20, 0, Math.PI * 2);
+                ctx.arc(cx + 20, cy + 4, 20, 0, Math.PI * 2);
+                ctx.arc(cx, cy - 8, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Periodic warning lightning spark
+                if (Math.sin(obs.flashTimer) > 0.5) {
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy + 12);
+                    ctx.lineTo(cx - 8, cy + 28);
+                    ctx.lineTo(cx + 4, cy + 28);
+                    ctx.lineTo(cx - 4, cy + 44);
+                    ctx.stroke();
+                }
+            } else if (obs.type === 'ornament') {
+                const cx = obs.x + obs.w * 0.5;
+                const cy = obs.y + obs.h * 0.5;
+                // Giant Spiky Rogue Ornament
+                ctx.fillStyle = '#9333ea';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(cx - 6, cy - 27, 12, 6);
+            }
+            ctx.restore();
+        }
+    }
+
+    function drawCollectibles() {
+        for (const col of collectibles) {
+            const floatY = col.y + Math.sin(col.phase) * 6;
+            ctx.save();
+            ctx.translate(col.x, floatY);
+
+            if (col.type === 'coin') {
+                // Candy Coin
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#92400e';
+                ctx.font = '700 13px "Fredoka", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('★', 0, 1);
+            } else if (col.type === 'present') {
+                const s = 24;
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.roundRect(-s / 2, -s / 2, s, s, 4);
+                ctx.fill();
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(-3, -s / 2, 6, s);
+                ctx.fillRect(-s / 2, -3, s, 6);
+            } else if (col.type === 'candycane') {
+                ctx.rotate(-0.35);
+                ctx.lineWidth = 6.5;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(4, 13);
+                ctx.lineTo(4, -5);
+                ctx.arc(-3, -5, 6.5, 0, Math.PI, true);
+                ctx.stroke();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = '#ef4444';
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (col.type === 'bell') {
+                const swing = Math.sin(gameTime * 7 + col.phase) * 0.22;
+                ctx.rotate(swing);
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(-12, 9);
+                ctx.quadraticCurveTo(-10, -11, 0, -12);
+                ctx.quadraticCurveTo(10, -11, 12, 9);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(0, 11, 3.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+    }
+
+    function drawForegroundEffects() {
+        for (const p of particles) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        for (const flake of snowflakes) {
+            ctx.beginPath();
+            ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        for (const ft of floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, ft.alpha));
+            ctx.font = ft.big ? '700 22px "Fredoka", sans-serif' : '700 18px "Fredoka", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = ft.color;
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = 6;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+    }
+
+    function render() {
+        ctx.save();
+        if (screenShake > 0) {
+            ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        }
+
+        drawBackground();
+        drawDroppedGifts();
+        drawCollectibles();
+        drawObstacles();
+        drawSleigh();
+        drawForegroundEffects();
+
+        ctx.restore();
+    }
+
+    // ========================================================================
+    // 12. MAIN ANIMATION LOOP & WINDOW ONLOAD
+    // ========================================================================
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+        resizeCanvas();
+        renderHearts();
+        syncWalletDisplays();
+        requestAnimationFrame(gameLoop);
+    };
+})();
+</script>
+</body>
+</html>
